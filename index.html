@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>عارفها؟</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --card-bg: #1e1e1e;
+            --text-color: #ffffff;
+            --accent-color: #bb86fc;
+            --success-color: #03dac6;
+            --error-color: #cf6679;
+            --border-radius: 12px;
+            --nav-height: 70px;
+        }
+
+        body.light-mode {
+            --bg-color: #f0f2f5;
+            --card-bg: #ffffff;
+            --text-color: #000000;
+            --accent-color: #6200ee;
+            --success-color: #018786;
+            --error-color: #b00020;
+        }
+
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; transition: background 0.3s, color 0.3s; }
+        body { background-color: var(--bg-color); color: var(--text-color); margin: 0; padding: 0; padding-bottom: var(--nav-height); display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
+        
+        /* Layout & Containers */
+        .container { width: 95%; max-width: 600px; padding: 20px; text-align: center; }
+        .screen { display: none; animation: fadeIn 0.4s; }
+        .screen.active { display: block; }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Buttons & Inputs */
+        button { cursor: pointer; border: none; padding: 10px 20px; border-radius: 8px; font-weight: bold; font-size: 1rem; margin: 5px; }
+        .btn-primary { background-color: var(--accent-color); color: #fff; width: 100%; margin-bottom: 10px; }
+        .btn-secondary { background-color: transparent; border: 2px solid var(--accent-color); color: var(--text-color); }
+        .btn-success { background-color: var(--success-color); color: #000; font-size: 1.2rem; }
+        .btn-danger { background-color: var(--error-color); color: #fff; font-size: 1.2rem; }
+        
+        /* Exit Button Style */
+        .btn-exit { 
+            background: transparent; 
+            border: 1px solid var(--error-color); 
+            color: var(--error-color); 
+            padding: 5px 12px; 
+            font-size: 0.9rem; 
+            margin: 0;
+        }
+        .btn-exit:hover { background-color: var(--error-color); color: #fff; }
+
+        /* Leaderboard X Button Style */
+        .btn-icon { background: none; border: none; font-size: 1.2rem; padding: 5px; color: #ffffff; } 
+        body.light-mode .btn-icon { color: #000000; } 
+
+        input { width: 100%; padding: 12px; margin-bottom: 10px; border-radius: 8px; border: 1px solid #555; background-color: var(--card-bg); color: var(--text-color); }
+        
+        /* Cards */
+        .card { background-color: var(--card-bg); padding: 20px; border-radius: var(--border-radius); box-shadow: 0 4px 6px rgba(0,0,0,0.3); margin-bottom: 15px; }
+        
+        /* Quiz Styling */
+        .quiz-img-container { width: 100%; height: 250px; background-color: #333; display: flex; align-items: center; justify-content: center; border-radius: 8px; margin-bottom: 15px; border: 2px dashed #555; }
+        .quiz-img { max-width: 100%; max-height: 100%; display: block; }
+        .hidden { display: none !important; }
+        
+        /* Player List during Quiz */
+        .player-grading-row { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #444; padding: 10px 0; }
+        .player-grading-row span { font-weight: bold; }
+
+        /* Leaderboard */
+        .leaderboard-item { display: flex; justify-content: space-between; align-items: center; padding: 10px; border-bottom: 1px solid #444; }
+        .leaderboard-item:first-child { color: gold; font-weight: bold; font-size: 1.1rem; }
+        
+        /* Bottom Navigation */
+        .bottom-nav { position: fixed; bottom: 0; left: 0; width: 100%; height: var(--nav-height); background-color: var(--card-bg); display: flex; justify-content: space-around; align-items: center; box-shadow: 0 -2px 10px rgba(0,0,0,0.2); z-index: 100; transition: transform 0.3s ease; }
+        .nav-btn { background: none; color: var(--text-color); display: flex; flex-direction: column; align-items: center; font-size: 0.8rem; opacity: 0.6; }
+        .nav-btn.active-nav { opacity: 1; color: var(--accent-color); }
+        .nav-btn span { font-size: 1.2rem; margin-bottom: 2px; }
+
+        /* Hidden Class for Nav */
+        .hidden-nav { transform: translateY(100%); }
+
+        /* Registered Players List */
+        .registered-list { text-align: right; margin-top: 10px; }
+        .registered-item { display: inline-block; background: var(--accent-color); color: white; padding: 5px 10px; border-radius: 15px; margin: 3px; font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        
+        <div id="home-screen" class="screen active">
+            <h1>عارفها؟</h1>
+            <div class="card">
+                <h3>تسجيل المتسابقين</h3>
+                <p style="font-size:0.9rem; color: #888;">أدخل اسم الفريق أو الشخص (بحد أقصى 25)</p>
+                <input type="text" id="playerNameInput" placeholder="أدخل الاسم هنا...">
+                <button class="btn-primary" onclick="addPlayer()">إضافة متسابق +</button>
+                <div id="playersListDisplay" class="registered-list"></div>
+                <hr style="border-color: #444; margin: 20px 0;">
+                <button class="btn-success" style="width:100%" onclick="startQuiz('group')">بدء المسابقة (للمسجلين)</button>
+            </div>
+
+            <div class="card">
+                <h3>لعب فردي (مجهول)</h3>
+                <p>اللعب دون تسجيل الاسم (لن يتم حفظ النتيجة في لوحة الشرف).</p>
+                <button class="btn-secondary" style="width:100%" onclick="startQuiz('solo')">دخول كزائر</button>
+            </div>
+        </div>
+
+        <div id="quiz-screen" class="screen">
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+                    <span id="question-counter" style="font-weight:bold; color:var(--accent-color);">سؤال 1 / 15</span>
+                    <button class="btn-exit" onclick="confirmExit()">خروج ✕</button>
+                </div>
+                
+                <div class="quiz-img-container">
+                    <img id="question-img" src="" alt="صورة المنطقة" class="quiz-img" onerror="this.style.display='none'">
+                    <span id="img-placeholder-text" style="display:none; color:#888;">صورة المنطقة</span>
+                </div>
+
+                <h3>في أي منطقة بالكويت تم إلتقاط هذه الصورة؟</h3>
+
+                <button id="reveal-btn" class="btn-primary" onclick="revealAnswer()">إظهار الإجابة</button>
+
+                <div id="answer-area" class="hidden">
+                    <h2 id="answer-text" style="color: var(--accent-color); margin: 15px 0;">المنطقة</h2>
+                    
+                    <hr style="border-color: #444;">
+                    <p style="margin-bottom:5px;">سجل النتائج:</p>
+                    
+                    <div id="scoring-container">
+                        </div>
+
+                    <button class="btn-secondary" style="margin-top:20px; width:100%" onclick="nextQuestion()">السؤال التالي</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="leaderboard-screen" class="screen">
+            <h1>لوحة الشرف (أفضل النتائج)</h1>
+            <div class="card">
+                <div id="leaderboard-list">
+                    </div>
+                <p id="no-scores-msg" style="text-align:center; color:#888;">لا توجد نتائج محفوظة بعد</p>
+            </div>
+        </div>
+
+        <div id="results-screen" class="screen">
+            <h1>انتهت المسابقة!</h1>
+            <div class="card">
+                <h3>النتائج النهائية لهذه الجولة:</h3>
+                <div id="session-results-list"></div>
+                <br>
+                <button class="btn-primary" onclick="navTo('leaderboard')">الذهاب للوحة الشرف</button>
+                <button class="btn-secondary" onclick="resetGame()">العودة للرئيسية</button>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="bottom-nav" id="main-nav">
+        <button class="nav-btn active-nav" onclick="navTo('home')" id="nav-home">
+            <span>🏠</span> الرئيسية
+        </button>
+        <button class="nav-btn" onclick="navTo('leaderboard')" id="nav-leaderboard">
+            <span>🏆</span> النتائج
+        </button>
+        <button class="nav-btn" onclick="toggleTheme()">
+            <span id="theme-icon">☀️</span> المظهر
+        </button>
+    </div>
+
+    <script>
+        // --- EDIT YOUR QUESTIONS HERE ---
+        // Instructions:
+        // 1. Put the image link inside the quotes for imgUrl.
+        // 2. Put the correct area name inside the quotes for answer.
+        
+        const questions = [
+            // Question 1
+            { 
+                imgUrl: "IMG-20251230-WA0000.jpg",         // Paste link here inside quotes
+                answer: "ضاحية عبدالله السالم"   // Type answer here
+            },
+
+            // Question 2
+            { 
+                imgUrl: "IMG-20251230-WA0001.jpg", 
+                answer: "الجابرية" 
+            },
+
+            // Question 3
+            { 
+                imgUrl: "IMG-20251230-WA0002.jpg", 
+                answer: "الفردوس" 
+            },
+
+            // Question 4
+            { 
+                imgUrl: "IMG-20251230-WA0003.jpg", 
+                answer: "الزهرة" 
+            },
+
+            // Question 5
+            { 
+                imgUrl: "IMG-20251230-WA0004.jpg", 
+                answer: "الشدادية" 
+            },
+
+            // Question 6
+            { 
+                imgUrl: "IMG-20251230-WA0005.jpg", 
+                answer: "الجهراء" 
+            },
+
+            // Question 7
+            { 
+                imgUrl: "IMG-20251230-WA0006.jpg", 
+                answer: "الفروانية" 
+            },
+
+            // Question 8
+            { 
+                imgUrl: "IMG-20251230-WA0007.jpg", 
+                answer: "الخيران" 
+            },
+
+            // Question 9
+            { 
+                imgUrl: "IMG-20251230-WA0008.jpg"  , 
+                answer: "بنيدر" 
+            },
+
+            // Question 10
+            { 
+                imgUrl: "IMG-20251230-WA0009.jpg", 
+                answer: "جزيرة بوبيان" 
+            },
+
+            // Question 11
+            { 
+                imgUrl: "IMG-20251231-WA0003.jpg",   
+                answer: "الوفرة" 
+            },
+
+            // Question 12
+            { 
+                imgUrl: "IMG-20251231-WA0004.jpg", 
+                answer: "جزيرة فيلكا" 
+            },
+
+            // Question 13
+            { 
+                imgUrl: "IMG-20251231-WA0005.jpg", 
+                answer: "جزيرة أم المرادم"
+            },
+
+            // Question 14
+            { 
+                imgUrl: "IMG-20251231-WA0006.jpg", 
+                answer: "السالمية" 
+            },
+
+            // Question 15
+            { 
+                imgUrl: "IMG-20251231-WA0007.jpg", 
+                answer: "العبدلية" 
+            }
+        ];
+
+        // --- GAME LOGIC STARTS HERE (Do not edit below unless you know code) ---
+        
+        const totalQuestions = questions.length;
+        let currentQuestion = 0;
+        let currentMode = 'solo'; // 'solo' or 'group'
+        let registeredPlayers = []; // Names strings
+        let sessionScores = []; // Objects {name: "Ali", score: 0}
+        
+        const STORAGE_KEY = 'kuwait_quiz_leaderboard';
+
+        // --- NAVIGATION & THEME ---
+        function navTo(screenName) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active-nav'));
+
+            if(screenName === 'home') {
+                document.getElementById('home-screen').classList.add('active');
+                document.getElementById('nav-home').classList.add('active-nav');
+            } else if (screenName === 'leaderboard') {
+                loadLeaderboard();
+                document.getElementById('leaderboard-screen').classList.add('active');
+                document.getElementById('nav-leaderboard').classList.add('active-nav');
+            }
+        }
+
+        function toggleTheme() {
+            document.body.classList.toggle('light-mode');
+            const icon = document.getElementById('theme-icon');
+            if(document.body.classList.contains('light-mode')) {
+                icon.innerText = '🌙';
+            } else {
+                icon.innerText = '☀️';
+            }
+        }
+
+        // --- REGISTRATION LOGIC ---
+        function addPlayer() {
+            const input = document.getElementById('playerNameInput');
+            const name = input.value.trim();
+
+            if (!name) return alert("الرجاء إدخال اسم");
+            if (registeredPlayers.includes(name)) return alert("هذا الاسم مسجل في القائمة الحالية");
+            
+            // Check persistent leaderboard
+            let leaderboardData = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+            const existsInLeaderboard = leaderboardData.some(entry => entry.name === name);
+            if (existsInLeaderboard) {
+                return alert("هذا الاسم موجود بالفعل في لوحة الشرف (أفضل النتائج). الرجاء استخدام اسم آخر.");
+            }
+
+            if (registeredPlayers.length >= 25) return alert("تم الوصول للحد الأقصى (25)");
+
+            registeredPlayers.push(name);
+            input.value = '';
+            renderPlayerList();
+        }
+
+        function removePlayer(index) {
+            registeredPlayers.splice(index, 1);
+            renderPlayerList();
+        }
+
+        function renderPlayerList() {
+            const container = document.getElementById('playersListDisplay');
+            container.innerHTML = '';
+            registeredPlayers.forEach((name, index) => {
+                container.innerHTML += `
+                    <div class="registered-item">
+                        ${name} <span style="cursor:pointer; margin-right:5px;" onclick="removePlayer(${index})">&times;</span>
+                    </div>`;
+            });
+        }
+
+        // --- GAME LOGIC ---
+        function startQuiz(mode) {
+            currentMode = mode;
+            currentQuestion = 0;
+            sessionScores = [];
+
+            if (mode === 'group') {
+                if (registeredPlayers.length === 0) return alert("الرجاء تسجيل اسم واحد على الأقل");
+                registeredPlayers.forEach(name => {
+                    sessionScores.push({ name: name, score: 0, answeredThisRound: false });
+                });
+            } else {
+                // Solo mode
+                sessionScores.push({ name: "زائر", score: 0, answeredThisRound: false });
+            }
+
+            // Hide Bottom Nav
+            document.getElementById('main-nav').classList.add('hidden-nav');
+
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById('quiz-screen').classList.add('active');
+            
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            document.getElementById('question-counter').innerText = `سؤال ${currentQuestion + 1} / ${totalQuestions}`;
+            
+            const imgEl = document.getElementById('question-img');
+            const placeholderText = document.getElementById('img-placeholder-text');
+            const currentData = questions[currentQuestion];
+            
+            if(currentData.imgUrl) {
+                imgEl.src = currentData.imgUrl;
+                imgEl.style.display = 'block';
+                placeholderText.style.display = 'none';
+            } else {
+                imgEl.style.display = 'none';
+                placeholderText.style.display = 'block';
+            }
+
+            // Set the answer text but hide the area
+            document.getElementById('answer-text').innerText = currentData.answer;
+
+            document.getElementById('reveal-btn').classList.remove('hidden');
+            document.getElementById('answer-area').classList.add('hidden');
+            
+            sessionScores.forEach(p => p.answeredThisRound = false);
+        }
+
+        function revealAnswer() {
+            document.getElementById('reveal-btn').classList.add('hidden');
+            document.getElementById('answer-area').classList.remove('hidden');
+            renderScoringOptions();
+        }
+
+        function renderScoringOptions() {
+            const container = document.getElementById('scoring-container');
+            container.innerHTML = '';
+
+            sessionScores.forEach((player, index) => {
+                let html = `<div class="player-grading-row" id="player-row-${index}">`;
+                html += `<span>${player.name}</span>`;
+                
+                html += `
+                    <div id="btns-${index}">
+                        <button class="btn-success" onclick="ratePlayer(${index}, true)">✓</button>
+                        <button class="btn-danger" onclick="ratePlayer(${index}, false)">X</button>
+                    </div>
+                    <div id="result-${index}" class="hidden" style="font-weight:bold;"></div>
+                `;
+                html += `</div>`;
+                container.innerHTML += html;
+            });
+        }
+
+        function ratePlayer(index, isCorrect) {
+            const player = sessionScores[index];
+            player.answeredThisRound = true;
+            
+            if (isCorrect) {
+                player.score++;
+                document.getElementById(`result-${index}`).innerText = "صحيح (+1)";
+                document.getElementById(`result-${index}`).style.color = "var(--success-color)";
+            } else {
+                document.getElementById(`result-${index}`).innerText = "خطأ";
+                document.getElementById(`result-${index}`).style.color = "var(--error-color)";
+            }
+
+            document.getElementById(`btns-${index}`).classList.add('hidden');
+            document.getElementById(`result-${index}`).classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            const allAnswered = sessionScores.every(p => p.answeredThisRound === true);
+            
+            if (!allAnswered) {
+                return alert("الرجاء تسجيل الإجابة (صح أو خطأ) قبل الانتقال للسؤال التالي.");
+            }
+
+            currentQuestion++;
+            if (currentQuestion < totalQuestions) {
+                renderQuestion();
+            } else {
+                finishGame();
+            }
+        }
+
+        function confirmExit() {
+            if (confirm("هل أنت متأكد من الخروج؟ لن يتم حفظ النتائج الحالية.")) {
+                resetGame();
+            }
+        }
+
+        function finishGame() {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById('results-screen').classList.add('active');
+
+            // Show Nav again
+            document.getElementById('main-nav').classList.remove('hidden-nav');
+
+            sessionScores.sort((a, b) => b.score - a.score);
+
+            const list = document.getElementById('session-results-list');
+            list.innerHTML = '';
+            sessionScores.forEach(p => {
+                list.innerHTML += `<div class="leaderboard-item"><span>${p.name}</span> <span>${p.score} / ${totalQuestions}</span></div>`;
+            });
+
+            if (currentMode === 'group') {
+                saveToLeaderboard(sessionScores);
+            }
+        }
+
+        function resetGame() {
+            registeredPlayers = [];
+            document.getElementById('playerNameInput').value = '';
+            renderPlayerList();
+            
+            // Show Nav again
+            document.getElementById('main-nav').classList.remove('hidden-nav');
+            
+            navTo('home');
+        }
+
+        // --- LOCAL STORAGE & LEADERBOARD ---
+        function saveToLeaderboard(newScores) {
+            let currentData = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+            
+            newScores.forEach(p => {
+                currentData.push({
+                    name: p.name,
+                    score: p.score,
+                    date: new Date().toISOString()
+                });
+            });
+
+            currentData.sort((a, b) => b.score - a.score);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(currentData));
+        }
+
+        function loadLeaderboard() {
+            const list = document.getElementById('leaderboard-list');
+            const msg = document.getElementById('no-scores-msg');
+            let data = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+
+            list.innerHTML = '';
+            
+            if (data.length === 0) {
+                msg.style.display = 'block';
+            } else {
+                msg.style.display = 'none';
+                data.forEach((item, index) => {
+                    list.innerHTML += `
+                        <div class="leaderboard-item">
+                            <div style="display:flex; align-items:center;">
+                                <span style="margin-left:10px; font-weight:bold;">${index + 1}.</span>
+                                <span>${item.name}</span>
+                            </div>
+                            <div style="display:flex; align-items:center;">
+                                <span style="margin-left:15px; font-weight:bold;">${item.score}</span>
+                                <button class="btn-icon" onclick="deleteScore(${index})">✕</button>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+        }
+
+        function deleteScore(index) {
+            if(!confirm("هل أنت متأكد من حذف هذه النتيجة؟")) return;
+            let data = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+            data.splice(index, 1);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+            loadLeaderboard();
+        }
+    </script>
+</body>
+</html>
